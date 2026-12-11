@@ -39,6 +39,13 @@ export default function Login() {
             );
 
         } catch (err) {
+            if (
+                err.response?.status === 403 &&
+                err.response?.data?.detail?.includes?.('CSRF')
+            ) {
+                setError('Session expired, please refresh and try again.');
+                return;
+            }
             setError(
                 err.response?.data?.error ||
                 'Login failed. Please try again.'

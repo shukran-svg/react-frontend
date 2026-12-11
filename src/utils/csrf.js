@@ -3,6 +3,7 @@ import api from '../api/axios';
 const CSRF_URL = '/accounts/csrf/';
 
 let csrfPromise = null;
+let csrfToken = null;
 
 export function getCsrfToken() {
   const value = `; ${document.cookie}`;

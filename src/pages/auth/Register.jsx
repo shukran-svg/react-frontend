@@ -26,6 +26,13 @@ export default function Register() {
             setTimeout(() => navigate('/login'), 1500);
 
         } catch (err) {
+            if (
+                err.response?.status === 403 &&
+                err.response?.data?.detail?.includes?.('CSRF')
+            ) {
+                setError('Session expired, please refresh and try again.');
+                return;
+            }
             console.error('Register error:', err);
             const data = err.response?.data;
             const message =
