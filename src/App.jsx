@@ -1,122 +1,104 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
+import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
+import ProtectedRoute from './components/ProtectedRoute';
+
+import StudentLayout from './layouts/StudentLayout';
+import CounsellorLayout from './layouts/CounsellorLayout';
+import AdminLayout from './layouts/AdminLayout';
+
+import StudentDashboard from './pages/student/Dashboard';
+import Checkins from './pages/student/Checkins';
+import Progress from './pages/student/Progress';
+import Journal from './pages/student/Journal';
+import CounsellingStudent from './pages/student/Counselling';
+import Resources from './pages/student/Resources';
+import Fund from './pages/student/Fund';
+
+import CounsellorDashboard from './pages/counsellor/Dashboard';
+import CounsellorCases from './pages/counsellor/Cases';
+
+import AdminDashboard from './pages/admin/Dashboard';
+
+export default function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div className="p-5 text-center">Loading...</div>;
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
-      <div className="ticks"></div>
+      <Route
+        path="/"
+        element={
+          user ? (
+            <Navigate
+              to={
+                user.role === 'ADMIN'
+                  ? '/admin'
+                  : user.role === 'COUNSELLOR'
+                    ? '/counsellor'
+                    : '/student'
+              }
+            />
+          ) : (
+            <Navigate to="/login" />
+          )
+        }
+      />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      {/* STUDENT ROUTES */}
+      <Route
+        path="/student"
+        element={
+          <ProtectedRoute role="STUDENT">
+            <StudentLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="dashboard" />} />
+        <Route path="dashboard" element={<StudentDashboard />} />
+        <Route path="checkins" element={<Checkins />} />
+        <Route path="progress" element={<Progress />} />
+        <Route path="journal" element={<Journal />} />
+        <Route path="counselling" element={<CounsellingStudent />} />
+        <Route path="resources" element={<Resources />} />
+        <Route path="fund" element={<Fund />} />
+      </Route>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {/* COUNSELLOR ROUTES */}
+      <Route
+        path="/counsellor"
+        element={
+          <ProtectedRoute role="COUNSELLOR">
+            <CounsellorLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="dashboard" />} />
+        <Route path="dashboard" element={<CounsellorDashboard />} />
+        <Route path="cases" element={<CounsellorCases />} />
+        <Route path="fund" element={<Fund />} />
+      </Route>
+
+      {/* ADMIN ROUTES */}
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute role="ADMIN">
+            <AdminLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<AdminDashboard />} />
+        <Route path="fund" element={<Fund />} />
+      </Route>
+    </Routes>
+  );
 }
-
-export default App
