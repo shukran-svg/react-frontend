@@ -6,16 +6,21 @@ let csrfPromise = null;
 let csrfToken = null;
 
 export function getCsrfToken() {
+  if (csrfToken) {
+    return csrfToken;
+  }
+
   const value = `; ${document.cookie}`;
   const parts = value.split(`; csrftoken=`);
   if (parts.length === 2) {
-    return parts.pop().split(';').shift()?.trim() || null;
+    csrfToken = parts.pop().split(';').shift()?.trim() || null;
+    return csrfToken;
   }
   return null;
 }
 
 export function setCsrfToken(token) {
-  csrfToken = token;
+  csrfToken = typeof token === 'string' && token.trim() ? token.trim() : null;
 }
 
 export function ensureCsrfToken() {
@@ -30,14 +35,14 @@ export function ensureCsrfToken() {
   }
 
   csrfPromise = api
-    .get(CSRF_URL)
-    .then(() => {
-      const token = getCsrfToken();
+    .get(CSRF_URL, { withCredentials: true })
+    .then((res) => {
+      const token = res.data?.csrfToken || getCsrfToken();
       if (token) {
-        csrfToken = token;
+        setCsrfToken(token);
         return token;
       }
-      throw new Error('CSRF token not set after fetch');
+      throw new Error('CSRF token missing from response and csrftoken cookie');
     })
     .catch((err) => {
       csrfPromise = null;
