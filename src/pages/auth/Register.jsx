@@ -7,7 +7,6 @@ export default function Register() {
     const [username, setUsername] = useState('');
     const [p1, setP1] = useState('');
     const [p2, setP2] = useState('');
-    const [msg, setMsg] = useState('');
     const [error, setError] = useState('');
 
     const { register, csrfReady } = useAuth();
@@ -16,14 +15,11 @@ export default function Register() {
     const submit = async (e) => {
         e.preventDefault();
         setError('');
-        setMsg('');
 
         try {
             await register(username, p1, p2);
 
-            setMsg('Account created successfully. Please log in.');
-
-            setTimeout(() => navigate('/login'), 1500);
+            navigate('/login');
 
         } catch (err) {
             if (
@@ -104,12 +100,6 @@ export default function Register() {
                             </p>
 
                         </div>
-
-                        {msg && (
-                            <div className="alert alert-success">
-                                {msg}
-                            </div>
-                        )}
 
                         {error && (
                             <div className="alert alert-danger">
