@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import loginImage from '../../assets/login.jpg';
 
 export default function Register() {
     const [username, setUsername] = useState('');
@@ -44,7 +45,7 @@ export default function Register() {
                 <div className="login-visual">
 
                     <img
-                        src="/images/wellness2.jpg"
+                        src={loginImage}
                         alt="Student wellness"
                         className="login-background-image"
                     />
