@@ -1,16 +1,28 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
+import { ensureCsrfToken } from '../utils/csrf';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [csrfReady, setCsrfReady] = useState(false);
+
+  const initCsrf = useCallback(async () => {
+    try {
+      await ensureCsrfToken();
+      setCsrfReady(true);
+    } catch (_e) {
+      console.error('CSRF initialization failed:', _e);
+      setCsrfReady(false);
+    }
+  }, []);
 
   useEffect(() => {
     (async () => {
       try {
-        await api.get('/accounts/csrf/');
+        await initCsrf();
       } catch (e) {}
       const stored = sessionStorage.getItem('semaspace_user');
       if (stored) {
@@ -18,9 +30,10 @@ export function AuthProvider({ children }) {
       }
       setLoading(false);
     })();
-  }, []);
+  }, [initCsrf]);
 
   const login = async (username, password) => {
+    await initCsrf();
     const form = new URLSearchParams();
     form.append('username', username);
     form.append('password', password);
@@ -32,6 +45,7 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (username, password1, password2) => {
+    await initCsrf();
     const form = new URLSearchParams();
     form.append('username', username);
     form.append('password1', password1);
@@ -47,7 +61,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, csrfReady, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

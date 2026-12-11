@@ -11,7 +11,7 @@ export default function Login() {
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
 
-    const { login, logout } = useAuth();
+    const { login, logout, csrfReady } = useAuth();
     const navigate = useNavigate();
 
     const submit = async (e) => {
@@ -122,6 +122,14 @@ export default function Login() {
                             </div>
                         )}
 
+                        {/* CSRF INITIALIZING */}
+                        {!csrfReady && (
+                            <div className="login-csrf-loading">
+                                <span className="spinner"></span>
+                                <span>Initializing secure session...</span>
+                            </div>
+                        )}
+
                         {/* LOGIN FORM */}
                         <form onSubmit={submit}>
 
@@ -188,6 +196,7 @@ export default function Login() {
                             <button
                                 type="submit"
                                 className="login-submit-button"
+                                disabled={!csrfReady}
                             >
                                 Sign In →
                             </button>

@@ -10,7 +10,7 @@ export default function Register() {
     const [msg, setMsg] = useState('');
     const [error, setError] = useState('');
 
-    const { register } = useAuth();
+    const { register, csrfReady } = useAuth();
     const navigate = useNavigate();
 
     const submit = async (e) => {
@@ -26,13 +26,15 @@ export default function Register() {
             setTimeout(() => navigate('/login'), 1500);
 
         } catch (err) {
-            setError(
-                JSON.stringify(
-                    err.response?.data?.errors ||
-                    err.response?.data ||
-                    'Registration failed'
-                )
-            );
+            console.error('Register error:', err);
+            const data = err.response?.data;
+            const message =
+                data?.errors ||
+                data ||
+                (err.code === 'ERR_NETWORK' || !err.response
+                    ? 'Network error. Could not reach the backend.'
+                    : `Server error (${err.response.status}).`);
+            setError(JSON.stringify(message));
         }
     };
 
@@ -108,6 +110,14 @@ export default function Register() {
                             </div>
                         )}
 
+                        {/* CSRF INITIALIZING */}
+                        {!csrfReady && (
+                            <div className="login-csrf-loading">
+                                <span className="spinner"></span>
+                                <span>Initializing secure session...</span>
+                            </div>
+                        )}
+
                         <form onSubmit={submit}>
 
                             <label className="form-label">
@@ -152,6 +162,7 @@ export default function Register() {
                             <button
                                 type="submit"
                                 className="login-submit-button"
+                                disabled={!csrfReady}
                             >
                                 Create Account →
                             </button>
