@@ -15,7 +15,7 @@ import Progress from './pages/student/Progress';
 import Journal from './pages/student/Journal';
 import CounsellingStudent from './pages/student/Counselling';
 import Resources from './pages/student/Resources';
-import Fund from './pages/student/Fund.jsx';
+import Fund from './pages/student/fund';
 
 import CounsellorDashboard from './pages/counsellor/Dashboard';
 import CounsellorCases from './pages/counsellor/Cases';
