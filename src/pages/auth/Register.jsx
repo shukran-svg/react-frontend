@@ -17,9 +17,14 @@ export default function Register() {
         setError('');
 
         try {
-            await register(username, p1, p2);
-
-            navigate('/login');
+            const user = await register(username, p1, p2);
+            navigate(
+                user.role === 'ADMIN'
+                    ? '/admin'
+                    : user.role === 'COUNSELLOR'
+                        ? '/counsellor'
+                        : '/student/dashboard'
+            );
 
         } catch (err) {
             if (
@@ -110,7 +115,6 @@ export default function Register() {
                         {/* CSRF INITIALIZING */}
                         {!csrfReady && (
                             <div className="login-csrf-loading">
-                                <span className="spinner"></span>
                                 <span>Initializing secure session...</span>
                             </div>
                         )}

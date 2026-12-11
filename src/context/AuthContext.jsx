@@ -13,23 +13,29 @@ export function AuthProvider({ children }) {
     try {
       await ensureCsrfToken();
       setCsrfReady(true);
-    } catch (_e) {
-      console.error('CSRF initialization failed:', _e);
+    } catch (error) {
+      console.error('CSRF initialization failed:', error);
       setCsrfReady(false);
     }
   }, []);
 
   useEffect(() => {
-    (async () => {
-      try {
-        await initCsrf();
-      } catch (e) {}
+    const initialize = async () => {
+      await initCsrf();
+
       const stored = sessionStorage.getItem('semaspace_user');
       if (stored) {
-        try { setUser(JSON.parse(stored)); } catch (e) { sessionStorage.removeItem('semaspace_user'); }
+        try {
+          setUser(JSON.parse(stored));
+        } catch {
+          sessionStorage.removeItem('semaspace_user');
+        }
       }
+
       setLoading(false);
-    })();
+    };
+
+    initialize();
   }, [initCsrf]);
 
   const login = async (username, password) => {
@@ -38,10 +44,10 @@ export function AuthProvider({ children }) {
     form.append('username', username);
     form.append('password', password);
     const res = await api.post('/accounts/login/', form, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-    const u = { username: res.data.username, role: res.data.role };
-    setUser(u);
-    sessionStorage.setItem('semaspace_user', JSON.stringify(u));
-    return u;
+    const authenticatedUser = { username: res.data.username, role: res.data.role };
+    setUser(authenticatedUser);
+    sessionStorage.setItem('semaspace_user', JSON.stringify(authenticatedUser));
+    return authenticatedUser;
   };
 
   const register = async (username, password1, password2) => {
@@ -51,11 +57,18 @@ export function AuthProvider({ children }) {
     form.append('password1', password1);
     form.append('password2', password2);
     const res = await api.post('/accounts/register/', form, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-    return res.data;
+    const authenticatedUser = { username: res.data.username, role: res.data.role };
+    setUser(authenticatedUser);
+    sessionStorage.setItem('semaspace_user', JSON.stringify(authenticatedUser));
+    return authenticatedUser;
   };
 
   const logout = async () => {
-    try { await api.post('/accounts/logout/'); } catch (e) {}
+    try {
+      await api.post('/accounts/logout/');
+    } catch (error) {
+      console.error('Logout request failed:', error);
+    }
     setUser(null);
     sessionStorage.removeItem('semaspace_user');
   };
@@ -67,4 +80,6 @@ export function AuthProvider({ children }) {
   );
 }
 
-export function useAuth() { return useContext(AuthContext); }
+export function useAuth() {
+  return useContext(AuthContext);
+}

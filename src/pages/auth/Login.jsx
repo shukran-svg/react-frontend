@@ -132,7 +132,6 @@ export default function Login() {
                         {/* CSRF INITIALIZING */}
                         {!csrfReady && (
                             <div className="login-csrf-loading">
-                                <span className="spinner"></span>
                                 <span>Initializing secure session...</span>
                             </div>
                         )}
