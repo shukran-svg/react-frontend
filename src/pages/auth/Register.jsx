@@ -135,7 +135,6 @@ export default function Register() {
                             >
                                 <option value="STUDENT">Student</option>
                                 <option value="COUNSELLOR">Counsellor</option>
-                                <option value="ADMIN">Admin</option>
                             </select>
 
                             <label className="form-label" htmlFor="register-username">
