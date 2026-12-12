@@ -1,5 +1,5 @@
-import {useEffect, useState} from 'react';
-import {Link} from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 
 export default function CounsellorDashboard() {
@@ -11,14 +11,61 @@ export default function CounsellorDashboard() {
         setLoading(true);
         setError('');
 
+        const getErrorMessage = (err, fallback) => {
+            if (err.response?.status === 403) {
+                return err.response.data?.error || 'Your session may have expired or is not authorised for the counsellor portal.';
+            }
+
+            if (err.response?.status === 500) {
+                return 'The counselling service returned a server error. Please try again or contact support.';
+            }
+
+            return err.response?.data?.error || fallback;
+        };
+
         try {
-            const response = await api.get('/counselling/counsellor/dashboard/');
-            setData(response.data);
+            const [dashboardResult, pendingResult] = await Promise.allSettled([
+                api.get('/counselling/counsellor/dashboard/'),
+                api.get('/counselling/counsellor/pending/')
+            ]);
+
+            const dashboardData = dashboardResult.status === 'fulfilled'
+                ? dashboardResult.value.data
+                : null;
+
+            const pendingData = pendingResult.status === 'fulfilled'
+                ? pendingResult.value.data
+                : null;
+
+            const dashboardCases = Array.isArray(dashboardData?.cases)
+                ? dashboardData.cases
+                : [];
+            const pendingCases = Array.isArray(pendingData?.cases)
+                ? pendingData.cases
+                : Array.isArray(pendingData?.requests)
+                    ? pendingData.requests
+                    : Array.isArray(pendingData?.pending_cases)
+                        ? pendingData.pending_cases
+                        : [];
+
+            if (dashboardData) {
+                setData({
+                    ...dashboardData,
+                    cases: dashboardCases,
+                    pending_cases: pendingCases
+                });
+            } else {
+                setData({ cases: [], pending_cases: pendingCases });
+            }
+
+            if (dashboardResult.status === 'rejected') {
+                setError(getErrorMessage(dashboardResult.reason, 'Unable to load your dashboard.'));
+            } else if (pendingResult.status === 'rejected') {
+                const pendingError = getErrorMessage(pendingResult.reason, '');
+                if (pendingError) setError(pendingError);
+            }
         } catch (err) {
-            setError(
-                err.response?.data?.error ||
-                'Unable to load your dashboard.'
-            );
+            setError(getErrorMessage(err, 'Unable to load your dashboard.'));
         } finally {
             setLoading(false);
         }
@@ -39,7 +86,8 @@ export default function CounsellorDashboard() {
 
     const cases = data?.cases || [];
 
-    const pending = cases.filter(c => c.status === 'PENDING').length;
+    const pending = data?.pending_cases?.length
+        ?? cases.filter(c => c.status === 'PENDING').length;
 
     const scheduled = cases.filter(c => c.status === 'SCHEDULED').length;
     const completed = cases.filter(c => c.status === 'COMPLETED').length;

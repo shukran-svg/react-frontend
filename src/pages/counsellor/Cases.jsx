@@ -28,16 +28,45 @@ export default function CounsellorCases() {
         setError('');
 
         try {
-            const [pendingResponse, assignedResponse] = await Promise.all([
+            const [pendingResult, assignedResult] = await Promise.allSettled([
                 api.get('/counselling/counsellor/pending/'),
                 api.get('/counselling/counsellor/dashboard/')
             ]);
 
-            const pending = pendingResponse.data.cases || pendingResponse.data.requests || pendingResponse.data.pending_cases || [];
-            setPendingCases(pending);
-            setCases((assignedResponse.data.cases || []).filter(
-                (item) => item.status !== 'PENDING'
-            ));
+            if (pendingResult.status === 'fulfilled') {
+                const pendingData = pendingResult.value.data;
+                const pending = Array.isArray(pendingData.cases)
+                    ? pendingData.cases
+                    : Array.isArray(pendingData.requests)
+                        ? pendingData.requests
+                        : Array.isArray(pendingData.pending_cases)
+                            ? pendingData.pending_cases
+                            : [];
+                setPendingCases(pending);
+            }
+
+            if (assignedResult.status === 'fulfilled') {
+                setCases((assignedResult.value.data.cases || []).filter(
+                    (item) => item.status !== 'PENDING'
+                ));
+            }
+
+            const failedResult = assignedResult.status === 'rejected'
+                ? assignedResult
+                : pendingResult.status === 'rejected'
+                    ? pendingResult
+                    : null;
+
+            if (failedResult) {
+                const err = failedResult.reason;
+                if (err.response?.status === 403) {
+                    setError(err.response.data?.error || 'Your session may have expired or is not authorised for the counsellor portal.');
+                } else if (err.response?.status === 500) {
+                    setError('The counselling service returned a server error. Please try again or contact support.');
+                } else {
+                    setError(err.response?.data?.error || 'Unable to load assigned cases. Please try again.');
+                }
+            }
         } catch (err) {
             setError(
                 err.response?.data?.error ||

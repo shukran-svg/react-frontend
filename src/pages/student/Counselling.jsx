@@ -41,9 +41,12 @@ export default function CounsellingStudent() {
         setError('');
 
         try {
-            await api.post('/counselling/', {
-                category,
-                description
+            const form = new URLSearchParams();
+            form.append('category', category);
+            form.append('description', description);
+
+            await api.post('/counselling/', form, {
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
             });
 
             setDescription('');
