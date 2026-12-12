@@ -3,6 +3,7 @@ import api from '../../api/axios';
 
 export default function CounsellorCases() {
     const [cases, setCases] = useState([]);
+    const [pendingCases, setPendingCases] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
@@ -10,7 +11,6 @@ export default function CounsellorCases() {
     const [caseFormOpen, setCaseFormOpen] = useState(false);
     const [editingReference, setEditingReference] = useState('');
     const [caseForm, setCaseForm] = useState({
-        student_id: '',
         category: 'ACADEMIC',
         description: ''
     });
@@ -28,11 +28,16 @@ export default function CounsellorCases() {
         setError('');
 
         try {
-            const response = await api.get(
-                '/counselling/counsellor/dashboard/'
-            );
+            const [pendingResponse, assignedResponse] = await Promise.all([
+                api.get('/counselling/counsellor/pending/'),
+                api.get('/counselling/counsellor/dashboard/')
+            ]);
 
-            setCases(response.data.cases || []);
+            const pending = pendingResponse.data.cases || pendingResponse.data.requests || pendingResponse.data.pending_cases || [];
+            setPendingCases(pending);
+            setCases((assignedResponse.data.cases || []).filter(
+                (item) => item.status !== 'PENDING'
+            ));
         } catch (err) {
             setError(
                 err.response?.data?.error ||
@@ -47,37 +52,22 @@ export default function CounsellorCases() {
         loadCases();
     }, []);
 
-    const updateStatus = async (caseReference, status) => {
+    const approveCase = async (caseReference) => {
         setSaving(true);
         setError('');
         setSuccess('');
 
         try {
-            const form = new URLSearchParams();
-            form.append('status', status);
-            if (status === 'REJECTED') {
-                form.append('rejection_reason', rejectionReason.trim());
-            }
-
             await api.post(
-                `/counselling/counsellor/case/${caseReference}/status/`,
-                form,
-                {
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded'
-                    }
-                }
+                `/counselling/counsellor/case/${encodeURIComponent(caseReference)}/approve/`
             );
 
-            setSuccess(`Case status updated to ${status}.`);
-            setRejectingReference('');
-            setRejectionReason('');
+            setSuccess('Counselling case approved and assigned.');
             await loadCases();
-
         } catch (err) {
             setError(
                 err.response?.data?.error ||
-                'Unable to update case status.'
+                'Unable to approve this counselling case.'
             );
         } finally {
             setSaving(false);
@@ -87,15 +77,7 @@ export default function CounsellorCases() {
     const resetCaseForm = () => {
         setCaseFormOpen(false);
         setEditingReference('');
-        setCaseForm({ student_id: '', category: 'ACADEMIC', description: '' });
-    };
-
-    const openCreateForm = () => {
-        setError('');
-        setSuccess('');
-        setEditingReference('');
-        setCaseForm({ student_id: '', category: 'ACADEMIC', description: '' });
-        setCaseFormOpen(true);
+        setCaseForm({ category: 'ACADEMIC', description: '' });
     };
 
     const openEditForm = (item) => {
@@ -103,7 +85,6 @@ export default function CounsellorCases() {
         setSuccess('');
         setEditingReference(item.case_reference);
         setCaseForm({
-            student_id: item.student_id || '',
             category: item.category || 'OTHER',
             description: item.description || ''
         });
@@ -117,31 +98,23 @@ export default function CounsellorCases() {
         setSuccess('');
 
         try {
-            const payload = {
-                category: caseForm.category,
-                description: caseForm.description.trim()
-            };
+            const form = new URLSearchParams();
+            form.append('category', caseForm.category);
+            form.append('description', caseForm.description.trim());
 
-            if (editingReference) {
-                await api.put(
-                    `/counselling/counsellor/case/${encodeURIComponent(editingReference)}/`,
-                    payload
-                );
-                setSuccess('Counselling case updated.');
-            } else {
-                await api.post('/counselling/counsellor/cases/', {
-                    ...payload,
-                    student_id: caseForm.student_id.trim()
-                });
-                setSuccess('Counselling case created.');
-            }
+            await api.post(
+                `/counselling/counsellor/case/${encodeURIComponent(editingReference)}/edit/`,
+                form,
+                { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+            );
+            setSuccess('Counselling case updated.');
 
             resetCaseForm();
             await loadCases();
         } catch (err) {
             setError(
                 err.response?.data?.error ||
-                `Unable to ${editingReference ? 'update' : 'create'} the counselling case.`
+                'Unable to update the counselling case.'
             );
         } finally {
             setSaving(false);
@@ -159,7 +132,7 @@ export default function CounsellorCases() {
 
         try {
             await api.delete(
-                `/counselling/counsellor/case/${encodeURIComponent(item.case_reference)}/`
+                `/counselling/counsellor/case/${encodeURIComponent(item.case_reference)}/delete/`
             );
             setSuccess('Counselling case deleted.');
             await loadCases();
@@ -170,13 +143,34 @@ export default function CounsellorCases() {
         }
     };
 
-    const submitRejection = (e, caseReference) => {
+    const submitRejection = async (e, caseReference) => {
         e.preventDefault();
         if (rejectionReason.trim().length < 8) {
             setError('Please provide a rejection reason of at least 8 characters.');
             return;
         }
-        updateStatus(caseReference, 'REJECTED');
+
+        setSaving(true);
+        setError('');
+        setSuccess('');
+
+        try {
+            const form = new URLSearchParams();
+            form.append('reason', rejectionReason.trim());
+            await api.post(
+                `/counselling/counsellor/case/${encodeURIComponent(caseReference)}/reject/`,
+                form,
+                { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+            );
+            setSuccess('Counselling case rejected.');
+            setRejectingReference('');
+            setRejectionReason('');
+            await loadCases();
+        } catch (err) {
+            setError(err.response?.data?.error || 'Unable to reject this counselling case.');
+        } finally {
+            setSaving(false);
+        }
     };
 
     const openAppointmentForm = (caseReference) => {
@@ -209,7 +203,7 @@ export default function CounsellorCases() {
             form.append('appointment_time', appointment.time);
 
             await api.post(
-                `/counselling/counsellor/case/${appointment.caseReference}/schedule/`,
+                `/counselling/counsellor/case/${encodeURIComponent(appointment.caseReference)}/schedule/`,
                 form,
                 {
                     headers: {
@@ -218,18 +212,10 @@ export default function CounsellorCases() {
                 }
             );
 
-            // Update the case status after scheduling.
-            const statusForm = new URLSearchParams();
-            statusForm.append('status', 'SCHEDULED');
-
             await api.post(
-                `/counselling/counsellor/case/${appointment.caseReference}/status/`,
-                statusForm,
-                {
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded'
-                    }
-                }
+                `/counselling/counsellor/case/${encodeURIComponent(appointment.caseReference)}/status/`,
+                new URLSearchParams({ status: 'SCHEDULED' }),
+                { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
             );
 
             setSuccess('Appointment scheduled successfully.');
@@ -246,6 +232,24 @@ export default function CounsellorCases() {
                 err.response?.data?.error ||
                 'Unable to schedule the appointment.'
             );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const completeCase = async (caseReference) => {
+        setSaving(true);
+        setError('');
+        setSuccess('');
+
+        try {
+            await api.post(
+                `/counselling/counsellor/case/${encodeURIComponent(caseReference)}/complete/`
+            );
+            setSuccess('Counselling case marked as completed.');
+            await loadCases();
+        } catch (err) {
+            setError(err.response?.data?.error || 'Unable to complete this counselling case.');
         } finally {
             setSaving(false);
         }
@@ -304,25 +308,17 @@ export default function CounsellorCases() {
             <div className="dashboard-section-heading">
                 <div>
                     <span className="section-label">CASE OVERVIEW</span>
-                    <h4>Your assigned cases</h4>
+                    <h4>Your counselling workload</h4>
                 </div>
 
-                <div className="d-flex gap-2">
-                    <button
-                        type="button"
-                        className="btn btn-sm btn-primary"
-                        onClick={openCreateForm}
-                    >
-                        + Create case
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn-sm btn-outline-primary"
-                        onClick={loadCases}
-                    >
-                        ↻ Refresh
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    className="btn btn-sm btn-outline-primary"
+                    onClick={loadCases}
+                    disabled={loading}
+                >
+                    ↻ Refresh
+                </button>
             </div>
 
             <div className="row g-3 dashboard-stats mb-4">
@@ -330,9 +326,9 @@ export default function CounsellorCases() {
                 <div className="col-md-4">
                     <div className="dashboard-stat-card">
                         <div className="stat-icon blue-icon">♡</div>
-                        <span>Total Cases</span>
-                        <h2>{cases.length}</h2>
-                        <small>Cases assigned to you</small>
+                        <span>Pending requests</span>
+                        <h2>{pendingCases.length}</h2>
+                        <small>Awaiting review</small>
                     </div>
                 </div>
 
@@ -365,24 +361,11 @@ export default function CounsellorCases() {
                     <div className="panel-heading">
                         <div>
                             <span className="section-label">CASE RECORD</span>
-                            <h5>{editingReference ? 'Edit counselling case' : 'Create counselling case'}</h5>
+                            <h5>Edit counselling case</h5>
                         </div>
                     </div>
 
                     <form onSubmit={saveCase} className="case-editor-form">
-                        {!editingReference && (
-                            <div className="mb-3">
-                                <label className="form-label" htmlFor="case-student-id">Student ID</label>
-                                <input
-                                    id="case-student-id"
-                                    className="form-control"
-                                    value={caseForm.student_id}
-                                    onChange={(e) => setCaseForm({ ...caseForm, student_id: e.target.value })}
-                                    required
-                                />
-                            </div>
-                        )}
-
                         <div className="mb-3">
                             <label className="form-label" htmlFor="case-category">Category</label>
                             <select
@@ -414,7 +397,7 @@ export default function CounsellorCases() {
 
                         <div className="case-actions">
                             <button type="submit" className="btn btn-primary" disabled={saving}>
-                                {saving ? 'Saving...' : editingReference ? 'Save changes' : 'Create case'}
+                                {saving ? 'Saving...' : 'Save changes'}
                             </button>
                             <button type="button" className="btn btn-outline-secondary" onClick={resetCaseForm} disabled={saving}>
                                 Cancel
@@ -512,203 +495,183 @@ export default function CounsellorCases() {
                 </div>
             )}
 
-            {/* ASSIGNED CASES */}
-            <div className="dashboard-panel">
-
+            {/* PENDING REQUESTS */}
+            <div className="dashboard-panel mb-4">
                 <div className="panel-heading">
                     <div>
-                        <span className="section-label">
-                            STUDENT SUPPORT
-                        </span>
-                        <h5>Case Records</h5>
+                        <span className="section-label">REQUEST REVIEW</span>
+                        <h5>Pending student requests</h5>
                     </div>
+                    <span className="panel-symbol">♡</span>
+                </div>
 
+                {pendingCases.length > 0 ? (
+                    <div className="resource-list">
+                        {pendingCases.map((item) => (
+                            <div className="resource-item counsellor-case-item" key={item.case_reference}>
+                                <div className="resource-icon">♡</div>
+                                <div className="resource-information">
+                                    <h6>{item.category?.replaceAll('_', ' ')}</h6>
+                                    <strong>Student: {item.student_name || item.student_username || item.student_id || 'Student'}</strong>
+                                    <span>Reference: {item.case_reference}</span>
+                                    <span className={getStatusClass(item.status)}>{item.status}</span>
+                                    <p className="case-description">{item.description}</p>
+                                    <div className="case-actions">
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-success"
+                                            onClick={() => approveCase(item.case_reference)}
+                                            disabled={saving}
+                                        >
+                                            Approve and assign
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-outline-danger"
+                                            onClick={() => {
+                                                setError('');
+                                                setRejectingReference(item.case_reference);
+                                                setRejectionReason('');
+                                            }}
+                                            disabled={saving}
+                                        >
+                                            Reject
+                                        </button>
+                                    </div>
+
+                                    {rejectingReference === item.case_reference && (
+                                        <form
+                                            className="case-rejection-form"
+                                            onSubmit={(e) => submitRejection(e, item.case_reference)}
+                                        >
+                                            <label className="form-label" htmlFor={`rejection-${item.case_reference}`}>
+                                                Reason for rejection
+                                            </label>
+                                            <textarea
+                                                id={`rejection-${item.case_reference}`}
+                                                className="form-control"
+                                                rows="3"
+                                                value={rejectionReason}
+                                                onChange={(e) => setRejectionReason(e.target.value)}
+                                                required
+                                            />
+                                            <div className="case-actions">
+                                                <button type="submit" className="btn btn-danger" disabled={saving}>
+                                                    {saving ? 'Saving...' : 'Confirm rejection'}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-outline-secondary"
+                                                    onClick={() => setRejectingReference('')}
+                                                    disabled={saving}
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </form>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="empty-state">
+                        <span>♡</span>
+                        <h6>No pending requests.</h6>
+                        <p>New student counselling requests awaiting review will appear here.</p>
+                    </div>
+                )}
+            </div>
+
+            {/* ASSIGNED CASES */}
+            <div className="dashboard-panel">
+                <div className="panel-heading">
+                    <div>
+                        <span className="section-label">STUDENT SUPPORT</span>
+                        <h5>Assigned case records</h5>
+                    </div>
                     <span className="panel-symbol">♡</span>
                 </div>
 
                 {cases.length > 0 ? (
-
                     <div className="resource-list">
+                        {cases.map((item) => {
+                            const activeAssigned = ['ASSIGNED', 'APPROVED', 'SCHEDULED'].includes(item.status);
+                            const canSchedule = ['ASSIGNED', 'APPROVED'].includes(item.status);
 
-                        {cases.map((item) => (
+                            return (
+                                <div className="resource-item counsellor-case-item" key={item.case_reference}>
+                                    <div className="resource-icon">♡</div>
+                                    <div className="resource-information">
+                                        <h6>{item.category?.replaceAll('_', ' ')}</h6>
+                                        <strong>Student: {item.student_name || item.student_username || item.student_id || 'Student'}</strong>
+                                        <span>Reference: {item.case_reference}</span>
+                                        <span className={getStatusClass(item.status)}>{item.status}</span>
+                                        <p className="case-description">{item.description}</p>
 
-                            <div
-                                className="resource-item counsellor-case-item"
-                                key={item.case_reference}
-                            >
-
-                                <div className="resource-icon">
-                                    ♡
-                                </div>
-
-                                <div className="resource-information">
-
-                                    <h6>
-                                        {item.category?.replaceAll('_', ' ')}
-                                    </h6>
-
-                                    <strong>
-                                        Student: {item.student_name || item.student_username || item.student_id || 'Student'}
-                                    </strong>
-
-                                    <span>
-                                        Reference: {item.case_reference}
-                                    </span>
-
-                                    <span className={getStatusClass(item.status)}>
-                                        {item.status}
-                                    </span>
-
-                                    <p className="case-description">
-                                        {item.description}
-                                    </p>
-
-                                    {item.appointment_date && (
-                                        <span>
-                                            Appointment: {item.appointment_date}
-                                            {item.appointment_time
-                                                ? ` at ${item.appointment_time}`
-                                                : ''}
-                                        </span>
-                                    )}
-
-                                    {item.rejection_reason && (
-                                        <p className="case-rejection-reason">
-                                            Rejection reason: {item.rejection_reason}
-                                        </p>
-                                    )}
-
-                                    <div className="case-actions">
-
-                                        {item.status === 'PENDING' && (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-sm btn-success"
-                                                    onClick={() => updateStatus(item.case_reference, 'APPROVED')}
-                                                    disabled={saving}
-                                                >
-                                                    Approve
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-sm btn-outline-danger"
-                                                    onClick={() => {
-                                                        setError('');
-                                                        setRejectingReference(item.case_reference);
-                                                        setRejectionReason('');
-                                                    }}
-                                                    disabled={saving}
-                                                >
-                                                    Reject
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-sm btn-outline-primary"
-                                                    onClick={() => openEditForm(item)}
-                                                    disabled={saving}
-                                                >
-                                                    Edit
-                                                </button>
-                                            </>
+                                        {item.appointment_date && (
+                                            <span>
+                                                Appointment: {item.appointment_date}
+                                                {item.appointment_time ? ` at ${item.appointment_time}` : ''}
+                                            </span>
                                         )}
 
-                                        {rejectingReference === item.case_reference && (
-                                            <form
-                                                className="case-rejection-form"
-                                                onSubmit={(e) => submitRejection(e, item.case_reference)}
-                                            >
-                                                <label className="form-label" htmlFor={`rejection-${item.case_reference}`}>
-                                                    Reason for rejection
-                                                </label>
-                                                <textarea
-                                                    id={`rejection-${item.case_reference}`}
-                                                    className="form-control"
-                                                    rows="3"
-                                                    value={rejectionReason}
-                                                    onChange={(e) => setRejectionReason(e.target.value)}
-                                                    required
-                                                />
-                                                <div className="case-actions">
-                                                    <button type="submit" className="btn btn-danger" disabled={saving}>
-                                                        {saving ? 'Saving...' : 'Confirm rejection'}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-outline-secondary"
-                                                        onClick={() => setRejectingReference('')}
-                                                        disabled={saving}
-                                                    >
-                                                        Cancel
-                                                    </button>
-                                                </div>
-                                            </form>
-                                        )}
-
-                                        {item.status === 'APPROVED' && (
-                                            <>
+                                        <div className="case-actions">
+                                            {canSchedule && (
                                                 <button
                                                     type="button"
                                                     className="btn btn-sm btn-outline-primary"
                                                     onClick={() => openAppointmentForm(item.case_reference)}
                                                     disabled={saving}
                                                 >
-                                                    ◷ Schedule Appointment
+                                                    ◷ Schedule appointment
                                                 </button>
+                                            )}
+
+                                            {activeAssigned && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm btn-outline-primary"
+                                                        onClick={() => openEditForm(item)}
+                                                        disabled={saving}
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm btn-outline-danger"
+                                                        onClick={() => deleteCase(item)}
+                                                        disabled={saving}
+                                                    >
+                                                        Delete case
+                                                    </button>
+                                                </>
+                                            )}
+
+                                            {item.status === 'SCHEDULED' && (
                                                 <button
                                                     type="button"
-                                                    className="btn btn-sm btn-outline-primary"
-                                                    onClick={() => openEditForm(item)}
+                                                    className="btn btn-sm btn-outline-success"
+                                                    onClick={() => completeCase(item.case_reference)}
                                                     disabled={saving}
                                                 >
-                                                    Edit
+                                                    ✓ Mark completed
                                                 </button>
-                                            </>
-                                        )}
-
-                                        {item.status === 'SCHEDULED' && (
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm btn-outline-success"
-                                                onClick={() => updateStatus(item.case_reference, 'COMPLETED')}
-                                                disabled={saving}
-                                            >
-                                                ✓ Mark Completed
-                                            </button>
-                                        )}
-
-                                        <button
-                                            type="button"
-                                            className="btn btn-sm btn-outline-danger"
-                                            onClick={() => deleteCase(item)}
-                                            disabled={saving}
-                                        >
-                                            Delete case
-                                        </button>
-
+                                            )}
+                                        </div>
                                     </div>
-
                                 </div>
-
-                            </div>
-
-                        ))}
-
+                            );
+                        })}
                     </div>
-
                 ) : (
-
                     <div className="empty-state">
                         <span>♡</span>
                         <h6>No assigned cases yet.</h6>
-                        <p>
-                            New student support cases assigned to you
-                            will appear here.
-                        </p>
+                        <p>Requests you approve and assign to yourself will appear here.</p>
                     </div>
-
                 )}
-
             </div>
 
             {/* PRIVACY REMINDER */}
