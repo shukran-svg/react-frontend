@@ -66,6 +66,7 @@ export default function CounsellingStudent() {
         if (value === 'COMPLETED') return 'status-completed';
         if (value === 'SCHEDULED') return 'status-scheduled';
         if (value === 'ASSIGNED') return 'status-assigned';
+        if (value === 'REJECTED') return 'status-rejected';
 
         return 'status-pending';
     };
@@ -223,6 +224,13 @@ export default function CounsellingStudent() {
                                         </span>
 
                                     </div>
+
+                                    {request.status?.toUpperCase() === 'REJECTED' && request.rejection_reason && (
+                                        <div className="request-rejection">
+                                            <strong>Reason for rejection</strong>
+                                            <p>{request.rejection_reason}</p>
+                                        </div>
+                                    )}
 
                                     {request.appointment_date && (
                                         <div className="request-appointment">

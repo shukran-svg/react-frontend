@@ -3433,6 +3433,32 @@ textarea::placeholder {
     color: #596579;
 }
 
+.status-rejected {
+    background: #FDEBEC;
+    color: #A63C47;
+}
+
+.request-rejection {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-left: 3px solid #C84B57;
+    border-radius: 6px;
+    background: #FFF4F4;
+}
+
+.request-rejection strong {
+    color: #8F2F3A;
+    font-size: 12px;
+}
+
+.request-rejection p {
+    margin: 4px 0 0;
+    color: #68484B;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
 .request-appointment {
     display: flex;
     align-items: center;
@@ -4754,6 +4780,27 @@ textarea::placeholder {
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 15px;
+}
+
+.case-editor-form {
+    width: 100%;
+    max-width: 720px;
+}
+
+.case-rejection-form {
+    flex: 1 1 100%;
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 14px;
+    border: 1px solid #f1c8cc;
+    border-radius: 8px;
+    background: #fff8f8;
+}
+
+.case-rejection-reason {
+    margin-top: 8px;
+    color: #9c3845;
 }
 
 /* FUND ADMINISTRATION */
