@@ -6,17 +6,17 @@ let csrfPromise = null;
 let csrfToken = null;
 
 export function getCsrfToken() {
-  if (csrfToken) {
-    return csrfToken;
-  }
-
   const value = `; ${document.cookie}`;
   const parts = value.split(`; csrftoken=`);
   if (parts.length === 2) {
-    csrfToken = parts.pop().split(';').shift()?.trim() || null;
-    return csrfToken;
+    const cookieToken = parts.pop().split(';').shift()?.trim();
+    if (cookieToken) {
+      csrfToken = cookieToken;
+      return cookieToken;
+    }
   }
-  return null;
+
+  return csrfToken;
 }
 
 export function setCsrfToken(token) {
@@ -24,14 +24,13 @@ export function setCsrfToken(token) {
 }
 
 export function ensureCsrfToken() {
-  if (csrfPromise) {
-    return csrfPromise;
-  }
-
   const existingToken = getCsrfToken();
   if (existingToken) {
-    csrfToken = existingToken;
     return Promise.resolve(existingToken);
+  }
+
+  if (csrfPromise) {
+    return csrfPromise;
   }
 
   csrfPromise = api
