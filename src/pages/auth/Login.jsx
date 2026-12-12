@@ -7,11 +7,10 @@ import loginImage from '../../assets/login.jpg';
 export default function Login() {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const [selectedRole, setSelectedRole] = useState('STUDENT');
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
 
-    const { login, logout, csrfReady } = useAuth();
+    const { login, csrfReady } = useAuth();
     const navigate = useNavigate();
 
     const submit = async (e) => {
@@ -20,15 +19,6 @@ export default function Login() {
 
         try {
             const u = await login(username, password);
-
-            if (u.role !== selectedRole) {
-                await logout();
-
-                setError(
-                    `This account is not registered as a ${selectedRole.toLowerCase()}. Please select the correct role.`
-                );
-                return;
-            }
 
             navigate(
                 u.role === 'ADMIN'
@@ -139,27 +129,12 @@ export default function Login() {
                         {/* LOGIN FORM */}
                         <form onSubmit={submit}>
 
-                            <label className="form-label">
-                                Login as
-                            </label>
-
-                            <select
-                                className="form-select login-input"
-                                value={selectedRole}
-                                onChange={(e) =>
-                                    setSelectedRole(e.target.value)
-                                }
-                            >
-                                <option value="STUDENT">Student</option>
-                                <option value="COUNSELLOR">Counsellor</option>
-                                <option value="ADMIN">Admin</option>
-                            </select>
-
-                            <label className="form-label">
+                            <label className="form-label" htmlFor="login-username">
                                 Username
                             </label>
 
                             <input
+                                id="login-username"
                                 className="form-control login-input"
                                 type="text"
                                 placeholder="Enter your username"
@@ -170,13 +145,14 @@ export default function Login() {
                                 required
                             />
 
-                            <label className="form-label">
+                            <label className="form-label" htmlFor="login-password">
                                 Password
                             </label>
 
                             <div className="password-wrapper">
 
                                 <input
+                                    id="login-password"
                                     className="form-control login-input"
                                     type={showPassword ? 'text' : 'password'}
                                     placeholder="Enter your password"

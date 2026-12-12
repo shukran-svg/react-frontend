@@ -7,6 +7,7 @@ export default function Register() {
     const [username, setUsername] = useState('');
     const [p1, setP1] = useState('');
     const [p2, setP2] = useState('');
+    const [role, setRole] = useState('STUDENT');
     const [error, setError] = useState('');
 
     const { register, csrfReady } = useAuth();
@@ -17,7 +18,7 @@ export default function Register() {
         setError('');
 
         try {
-            const user = await register(username, p1, p2);
+            const user = await register(username, p1, p2, role);
             navigate(
                 user.role === 'ADMIN'
                     ? '/admin'
@@ -121,11 +122,28 @@ export default function Register() {
 
                         <form onSubmit={submit}>
 
-                            <label className="form-label">
+                            <label className="form-label" htmlFor="register-role">
+                                Account type
+                            </label>
+
+                            <select
+                                id="register-role"
+                                className="form-select login-input"
+                                value={role}
+                                onChange={(e) => setRole(e.target.value)}
+                                required
+                            >
+                                <option value="STUDENT">Student</option>
+                                <option value="COUNSELLOR">Counsellor</option>
+                                <option value="ADMIN">Admin</option>
+                            </select>
+
+                            <label className="form-label" htmlFor="register-username">
                                 Username
                             </label>
 
                             <input
+                                id="register-username"
                                 className="form-control login-input"
                                 type="text"
                                 placeholder="Choose a username"
@@ -134,11 +152,12 @@ export default function Register() {
                                 required
                             />
 
-                            <label className="form-label">
+                            <label className="form-label" htmlFor="register-password">
                                 Password
                             </label>
 
                             <input
+                                id="register-password"
                                 className="form-control login-input"
                                 type="password"
                                 placeholder="Create a password"
@@ -147,11 +166,12 @@ export default function Register() {
                                 required
                             />
 
-                            <label className="form-label">
+                            <label className="form-label" htmlFor="register-password-confirm">
                                 Confirm Password
                             </label>
 
                             <input
+                                id="register-password-confirm"
                                 className="form-control login-input"
                                 type="password"
                                 placeholder="Enter your password again"
