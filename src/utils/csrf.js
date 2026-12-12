@@ -23,14 +23,18 @@ export function setCsrfToken(token) {
   csrfToken = typeof token === 'string' && token.trim() ? token.trim() : null;
 }
 
-export function ensureCsrfToken() {
-  const existingToken = getCsrfToken();
-  if (existingToken) {
-    return Promise.resolve(existingToken);
-  }
+export function ensureCsrfToken({ forceRefresh = false } = {}) {
+  if (forceRefresh) {
+    clearCsrfState();
+  } else {
+    const existingToken = getCsrfToken();
+    if (existingToken) {
+      return Promise.resolve(existingToken);
+    }
 
-  if (csrfPromise) {
-    return csrfPromise;
+    if (csrfPromise) {
+      return csrfPromise;
+    }
   }
 
   csrfPromise = api

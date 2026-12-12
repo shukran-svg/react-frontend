@@ -9,9 +9,9 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [csrfReady, setCsrfReady] = useState(false);
 
-  const initCsrf = useCallback(async () => {
+  const initCsrf = useCallback(async (forceRefresh = false) => {
     try {
-      await ensureCsrfToken();
+      await ensureCsrfToken({ forceRefresh });
       setCsrfReady(true);
     } catch (error) {
       console.error('CSRF initialization failed:', error);
@@ -44,6 +44,7 @@ export function AuthProvider({ children }) {
     form.append('username', username);
     form.append('password', password);
     const res = await api.post('/accounts/login/', form, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    await initCsrf(true);
     const authenticatedUser = { username: res.data.username, role: res.data.role };
     setUser(authenticatedUser);
     sessionStorage.setItem('semaspace_user', JSON.stringify(authenticatedUser));
@@ -58,6 +59,7 @@ export function AuthProvider({ children }) {
     form.append('password2', password2);
     form.append('role', role);
     const res = await api.post('/accounts/register/', form, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    await initCsrf(true);
     const authenticatedUser = { username: res.data.username, role: res.data.role };
     setUser(authenticatedUser);
     sessionStorage.setItem('semaspace_user', JSON.stringify(authenticatedUser));

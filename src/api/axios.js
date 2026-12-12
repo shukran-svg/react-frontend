@@ -23,6 +23,19 @@ function processQueue(error) {
   pendingRequests.length = 0;
 }
 
+function isCsrfFailure(error) {
+  if (error.response?.status !== 403) {
+    return false;
+  }
+
+  const responseBody = error.response.data;
+  const message = typeof responseBody === 'string'
+    ? responseBody
+    : responseBody?.detail || responseBody?.error || '';
+
+  return typeof message === 'string' && /csrf/i.test(message);
+}
+
 api.interceptors.request.use(async (config) => {
   const method = (config.method || 'get').toLowerCase();
 
@@ -69,15 +82,14 @@ api.interceptors.response.use(
 
     if (
       isMutation &&
-      error.response?.status === 403 &&
-      error.response?.data?.detail?.includes?.('CSRF') &&
+      isCsrfFailure(error) &&
       !originalRequest._retry
     ) {
       originalRequest._retry = true;
       clearCsrfState();
 
       try {
-        const token = await ensureCsrfToken();
+        const token = await ensureCsrfToken({ forceRefresh: true });
         originalRequest.headers['X-CSRFToken'] = token;
         return api(originalRequest);
       } catch (err) {
