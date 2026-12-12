@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../api/axios';
+import { getCsrfToken } from '../../utils/csrf';
 
 const CATS = [
     { value: 'ACADEMIC', label: 'Academic Support', emoji: '📚', description: 'Studies, exams and academic pressure' },
@@ -44,6 +45,7 @@ export default function CounsellingStudent() {
             const form = new URLSearchParams();
             form.append('category', category);
             form.append('description', description);
+            form.append('csrfmiddlewaretoken', getCsrfToken() || '');
 
             await api.post('/counselling/', form, {
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' }

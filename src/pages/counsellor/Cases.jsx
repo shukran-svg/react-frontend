@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../api/axios';
+import { getCsrfToken } from '../../utils/csrf';
 
 export default function CounsellorCases() {
     const [cases, setCases] = useState([]);
@@ -130,6 +131,7 @@ export default function CounsellorCases() {
             const form = new URLSearchParams();
             form.append('category', caseForm.category);
             form.append('description', caseForm.description.trim());
+            form.append('csrfmiddlewaretoken', getCsrfToken() || '');
 
             await api.post(
                 `/counselling/counsellor/case/${encodeURIComponent(editingReference)}/edit/`,
@@ -186,6 +188,7 @@ export default function CounsellorCases() {
         try {
             const form = new URLSearchParams();
             form.append('reason', rejectionReason.trim());
+            form.append('csrfmiddlewaretoken', getCsrfToken() || '');
             await api.post(
                 `/counselling/counsellor/case/${encodeURIComponent(caseReference)}/reject/`,
                 form,
@@ -230,6 +233,7 @@ export default function CounsellorCases() {
 
             form.append('appointment_date', appointment.date);
             form.append('appointment_time', appointment.time);
+            form.append('csrfmiddlewaretoken', getCsrfToken() || '');
 
             await api.post(
                 `/counselling/counsellor/case/${encodeURIComponent(appointment.caseReference)}/schedule/`,
@@ -243,7 +247,7 @@ export default function CounsellorCases() {
 
             await api.post(
                 `/counselling/counsellor/case/${encodeURIComponent(appointment.caseReference)}/status/`,
-                new URLSearchParams({ status: 'SCHEDULED' }),
+                 new URLSearchParams({ status: 'SCHEDULED', csrfmiddlewaretoken: getCsrfToken() || '' }),
                 { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
             );
 
