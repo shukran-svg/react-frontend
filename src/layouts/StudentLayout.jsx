@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -7,6 +7,23 @@ export default function StudentLayout() {
   const navigate = useNavigate();
 
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [menuOpen]);
 
   const doLogout = async () => {
     await logout();
@@ -28,14 +45,30 @@ export default function StudentLayout() {
 
       {/* Mobile menu button */}
       <button
+        type="button"
         className="mobile-menu-button"
+        aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        aria-expanded={menuOpen}
+        aria-controls="student-sidebar"
         onClick={() => setMenuOpen(!menuOpen)}
       >
-        ☰
+        {menuOpen ? '×' : '☰'}
       </button>
 
+      {menuOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Close navigation menu"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className={`app-sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
+      <aside
+        id="student-sidebar"
+        className={`app-sidebar ${menuOpen ? 'sidebar-open' : ''}`}
+      >
 
         <div className="sidebar-brand">
           <div className="brand-logo">S</div>
